@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Chat API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #response { 
+            margin-top: 20px; 
+            padding: 10px; 
+            border: 1px solid #ddd; 
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+        #loading {
+            display: none;
+            color: blue;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Chat API</h1>
+    <form id="chatForm">
+        <label for="message">Message:</label><br>
+        <input type="text" id="message" name="message" value="Tell me about Apple" style="width: 300px;">
+        <button type="submit">Send</button>
+    </form>
+    
+    <div id="loading">Loading...</div>
+    
+    <h3>Response:</h3>
+    <div id="response">Response will appear here</div>
+
+    <script>
+        document.getElementById('chatForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const message = document.getElementById('message').value;
+            const responseDiv = document.getElementById('response');
+            const loadingDiv = document.getElementById('loading');
+            
+            responseDiv.textContent = 'Sending request...';
+            loadingDiv.style.display = 'block';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await response.json();
+                responseDiv.textContent = JSON.stringify(data, null, 2);
+                
+                console.log('Response:', data);
+                
+            } catch (error) {
+                responseDiv.textContent = 'Error: ' + error.message;
+                console.error('Error:', error);
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

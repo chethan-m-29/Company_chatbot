@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Perplexity Business Assistant</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;max-width:900px;margin:40px auto;padding:0 20px;}
+    h1{font-size:24px}
+    label{display:block;margin-top:12px}
+    input[type=text]{width:100%;padding:10px;margin-top:6px;border-radius:6px;border:1px solid #ccc}
+    button{margin-top:12px;padding:10px 16px;border-radius:8px;border:none;background:#111;color:#fff;cursor:pointer}
+    pre{background:#f7f7f7;padding:12px;border-radius:6px;overflow:auto}
+    .loader{display:none}
+  </style>
+</head>
+<body>
+  <h1>Perplexity Business Assistant</h1>
+  <p>Enter a company name and get structured company info + a draft outreach email. (Uses Perplexity API)</p>
+
+  <label for="company">Company name</label>
+  <input id="company" type="text" placeholder="e.g. Infosys Limited"/>
+
+  <button id="search">Find company</button>
+  <div class="loader" id="loader">Searching…</div>
+
+  <h3>Result (JSON)</h3>
+  <pre id="result">{}</pre>
+
+  <script>
+  const btn = document.getElementById('search');
+  const input = document.getElementById('company');
+  const result = document.getElementById('result');
+  const loader = document.getElementById('loader');
+
+  btn.addEventListener('click', async () => {
+    const name = input.value.trim();
+    if (!name) { alert('Please enter a company name'); return; }
+    loader.style.display = 'inline';
+    result.textContent = '...';
+    try {
+      const resp = await fetch('/find_company', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({company_name: name})
+      });
+      const data = await resp.json();
+      result.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      result.textContent = 'Error: ' + err.toString();
+    } finally {
+      loader.style.display = 'none';
+    }
+  });
+
+  // allow enter to submit
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btn.click();
+  })
+  </script>
+</body>
+</html>

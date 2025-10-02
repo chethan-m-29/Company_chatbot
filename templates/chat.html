@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadgen</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .chat-container {
+            height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+        .user-message {
+            background-color: #e3f2fd;
+            border-radius: 1rem 1rem 0 1rem;
+        }
+        .bot-message {
+            background-color: #f5f5f5;
+            border-radius: 1rem 1rem 1rem 0;
+        }
+        /* Email form styles */
+        .company-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .divider {
+            height: 1px;
+            background-color: #e5e7eb;
+            margin: 1rem 0;
+        }
+        .section {
+            margin-bottom: 1.5rem;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        .info-item {
+            padding: 0.5rem;
+            background-color: #f9fafb;
+            border-radius: 0.375rem;
+        }
+        /* Make sure the email form is visible */
+        #emailFormContainer {
+            margin-top: 1.5rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+        }
+        .typing {
+            display: inline-block;
+        }
+        .typing-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin: 0 2px;
+            background-color: #9ca3af;
+            border-radius: 50%;
+            animation: typing 1.4s infinite both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-600">Lead Gen AI</h1>
+            <p class="text-gray-600">Ask me about companies, sectors, or countries</p>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <!-- Messages -->
+            <div id="chat-messages" class="chat-container p-4 space-y-4">
+                <!-- Email Form Container (initially hidden) -->
+                <div id="emailFormContainer" class="hidden">
+                    <div class="bg-white p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-semibold mb-3">Send Email</h3>
+                        <form id="emailForm" onsubmit="sendEmail(event)">
+                            <input type="hidden" id="recipientEmail" name="recipient_email">
+                            <div class="mb-3">
+                                <label for="emailSubject" class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                                <input type="text" id="emailSubject" name="subject" class="w-full px-3 py-2 border rounded-md" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="emailMessage" class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                                <textarea id="emailMessage" name="message" rows="4" class="w-full px-3 py-2 border rounded-md" required></textarea>
+                            </div>
+                            <div class="flex justify-end space-x-2">
+                                <button type="button" onclick="hideEmailForm()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700">
+                                    Send Email
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <!-- Welcome Message -->
+                <div class="flex justify-start">
+                    <div class="bot-message p-4 max-w-xs md:max-w-md lg:max-w-2xl">
+                        <p>Hello! I'm your business assistant. You can ask me things like:</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li>"Tell me about Apple"</li>
+                            <li>"List top tech companies"</li>
+                            <li>"Show me companies in the USA"</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-t border-gray-200 p-4 bg-gray-50">
+                <form id="chat-form" class="flex space-x-2">
+                    <input 
+                        type="text" 
+                        id="user-input" 
+                        placeholder="Type your message here..." 
+                        class="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        autocomplete="off"
+                    >
+                    <button 
+                        type="submit" 
+                        class="bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Email Form Functions
+        function showEmailForm(companyName, companyEmail) {
+            console.log('showEmailForm called with:', companyName, companyEmail);
+            const formContainer = document.getElementById('emailFormContainer');
+            const recipientEmail = document.getElementById('recipientEmail');
+            const emailSubject = document.getElementById('emailSubject');
+            
+            // Pre-fill the form
+            if (companyEmail) {
+                recipientEmail.value = companyEmail;
+            } else {
+                recipientEmail.value = '';
+            }
+            
+            // Set a default subject
+            const defaultSubject = `Business Inquiry - ${companyName || 'Company'}`;
+            if (emailSubject) {
+                emailSubject.value = defaultSubject;
+            }
+            
+            // Show the form with animation
+            if (formContainer) {
+                formContainer.classList.remove('hidden');
+                formContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                
+                // Focus on the message field
+                const messageField = document.getElementById('emailMessage');
+                if (messageField) {
+                    messageField.focus();
+                }
+            } else {
+                console.error('Email form container not found');
+            }
+        }
+
+        // Hide the email form
+        function hideEmailForm() {
+            const formContainer = document.getElementById('emailFormContainer');
+            if (formContainer) {
+                formContainer.classList.add('hidden');
+            }
+        }
+
+        // Handle form submission
+        async function sendEmail(event) {
+            console.log('sendEmail called');
+            event.preventDefault();
+            
+            const form = event.target;
+            if (!form) {
+                console.error('Form not found');
+                return;
+            }
+            
+            const formData = {
+                recipient_email: form.querySelector('[name="recipient_email"]').value,
+                subject: form.querySelector('[name="subject"]').value,
+                message: form.querySelector('[name="message"]').value
+            };
+            
+            console.log('Form data:', formData);
+            
+            const sendBtn = form.querySelector('button[type="submit"]');
+            if (!sendBtn) {
+                console.error('Submit button not found');
+                return;
+            }
+            
+            const originalBtnText = sendBtn.innerHTML;
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="spinner">⏳</span> Sending...';
+            
+            try {
+                console.log('Sending request to /api/send-email');
+                const response = await fetch('/api/send-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                console.log('Response status:', response.status);
+                const result = await response.json().catch(e => ({}));
+                console.log('Response data:', result);
+                
+                if (response.ok && result.success) {
+                    alert('✅ Email sent successfully!');
+                    form.reset();
+                    hideEmailForm();
+                } else {
+                    const errorMsg = result.error || 'Failed to send email. Please try again.';
+                    console.error('Error sending email:', errorMsg);
+                    alert(`❌ ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Network error. Please check your connection and try again.');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = originalBtnText;
+            }
+        }
+
+        // Chat functionality
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatMessages = document.getElementById('chat-messages');
+        let isTyping = false;
+
+        // Add a message to the chat
+        function addMessage(message, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = isUser 
+                ? 'user-message p-4 max-w-xs md:max-w-md lg:max-w-2xl' 
+                : 'bot-message p-4 max-w-xs md:max-w-md lg:max-w-2xl';
+            
+            if (typeof message === 'string') {
+                messageContent.innerHTML = message;
+            } else {
+                messageContent.appendChild(message);
+            }
+            
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Show typing indicator
+        function showTyping() {
+            if (isTyping) return;
+            
+            isTyping = true;
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing flex space-x-1 p-2';
+            typingDiv.id = 'typing-indicator';
+            
+            for (let i = 0; i < 3; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'typing-dot';
+                typingDiv.appendChild(dot);
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex justify-start';
+            messageDiv.appendChild(typingDiv);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return typingDiv;
+        }
+
+        // Hide typing indicator
+        function hideTyping() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.parentNode.remove();
+            }
+            isTyping = false;
+        }
+
+        // Handle email button clicks
+        function handleEmailButtonClick(e) {
+            const button = e.currentTarget;
+            const companyName = button.getAttribute('data-company') || '';
+            const companyEmail = button.getAttribute('data-email') || '';
+            showEmailForm(companyName, companyEmail);
+        }
+
+        // Initialize email buttons after content is loaded
+        function initializeEmailButtons() {
+            // Find all email buttons and attach click handlers
+            document.querySelectorAll('.email-button').forEach(button => {
+                // Remove any existing click handlers to prevent duplicates
+                button.removeEventListener('click', handleEmailButtonClick);
+                button.addEventListener('click', handleEmailButtonClick);
+            });
+        }
+
+        // Handle form submission
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const message = userInput.value.trim();
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage(message, true);
+            userInput.value = '';
+            
+            // Show typing indicator
+            showTyping();
+            
+            try {
+                // Send message to backend
+                console.log('Sending request to /api/chat with message:', message);
+                const response = await fetch('http://127.0.0.1:5000/api/chat', {
+                    method: 'POST',
+                    mode: 'cors',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+                
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    throw new Error(`HTTP error! status: ${response.status}, details: ${errorText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Full response data:', data);
+                
+                hideTyping();
+                
+                if (data.error) {
+                    console.error('Error from server:', data.error);
+                    addMessage(`Error: ${data.error}`);
+                    return;
+                }
+                
+                // Debug: Log the response type and content
+                console.log('Response type:', data.type || 'unknown');
+                console.log('Response content:', data.response || data.response_text || 'No content');
+                
+                // Handle different response types
+                if (data.type === 'html') {
+                    // For HTML responses, directly insert the HTML
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data.response;
+                    addMessage(tempDiv);
+                    
+                    // Initialize email buttons for the new content
+                    initializeEmailButtons();
+                    
+                    // Scroll to the newly added message
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                } else if (data.response_text) {
+                    // For text responses
+                    addMessage(data.response_text);
+                } else if (data.companies && Array.isArray(data.companies)) {
+                    // Handle company listings
+                    const companiesList = document.createElement('div');
+                    companiesList.className = 'space-y-4';
+                    
+                    data.companies.forEach(company => {
+                        const companyDiv = document.createElement('div');
+                        companyDiv.className = 'bg-white p-4 rounded-lg shadow';
+                        companyDiv.innerHTML = `
+                            <h4 class="font-semibold">${company.name || 'N/A'}</h4>
+                            <p class="text-sm text-gray-600">${company.description || ''}</p>
+                            ${company.website ? `<a href="${company.website}" target="_blank" class="text-blue-500 text-sm hover:underline">${company.website}</a>` : ''}
+                        `;
+                        companiesList.appendChild(companyDiv);
+                    });
+                    
+                    addMessage(companiesList);
+                } else {
+                    addMessage("I'm not sure how to respond to that. Could you please rephrase?");
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                hideTyping();
+                addMessage('Sorry, there was an error processing your request. Please try again.');
+            }
+        });
+
+        // Allow sending message with Enter key
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Auto-focus input on page load
+        userInput.focus();
+    </script>
+
+    <!-- Email Functionality JavaScript -->
+    <script>
+    // Show the email form with pre-filled data
+    function showEmailForm(companyName, companyEmail) {
+        console.log('showEmailForm called with:', companyName, companyEmail);
+        const formContainer = document.getElementById('emailFormContainer');
+        const recipientEmail = document.getElementById('recipientEmail');
+        const emailSubject = document.getElementById('emailSubject');
+        
+        // Pre-fill the form
+        if (companyEmail) {
+            recipientEmail.value = companyEmail;
+        }
+        
+        // Set a default subject
+        const defaultSubject = `Business Inquiry - ${companyName}`;
+        if (emailSubject) {
+            emailSubject.value = defaultSubject;
+        }
+        
+        // Show the form with animation
+        if (formContainer) {
+            formContainer.classList.remove('hidden');
+            formContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            // Focus on the message field
+            const messageField = formContainer.querySelector('textarea[name="message"]');
+            if (messageField) {
+                messageField.focus();
+            }
+        } else {
+            console.error('Email form container not found');
+        }
+    }
+
+    // Hide the email form
+    function hideEmailForm() {
+        const formContainer = document.getElementById('emailFormContainer');
+        if (formContainer) {
+            formContainer.classList.add('hidden');
+        }
+    }
+
+    // Handle form submission
+    async function sendEmail(event) {
+        console.log('sendEmail called');
+        event.preventDefault();
+        
+        const form = event.target;
+        if (!form) {
+            console.error('Form not found');
+            return;
+        }
+        
+        const formData = {
+            recipient_email: form.querySelector('[name="recipient_email"]').value,
+            subject: form.querySelector('[name="subject"]').value,
+            message: form.querySelector('[name="message"]').value
+        };
+        
+        console.log('Form data:', formData);
+        
+        const sendBtn = form.querySelector('button[type="submit"]');
+        if (!sendBtn) {
+            console.error('Submit button not found');
+            return;
+        }
+        
+        const originalBtnText = sendBtn.innerHTML;
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = '<span class="spinner">⏳</span> Sending...';
+        
+        try {
+            console.log('Sending request to /api/send-email');
+            const response = await fetch('/api/send-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+            
+            console.log('Response status:', response.status);
+            const result = await response.json().catch(e => ({}));
+            console.log('Response data:', result);
+            
+            if (response.ok && result.success) {
+                alert('✅ Email sent successfully!');
+                form.reset();
+                hideEmailForm();
+            } else {
+                const errorMsg = result.error || 'Failed to send email. Please try again.';
+                console.error('Error sending email:', errorMsg);
+                alert(`❌ ${errorMsg}`);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('❌ Network error. Please check your connection and try again.');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = originalBtnText;
+        }
+    }
+
+    // Add some styles for the email form
+    const emailStyles = document.createElement('style');
+    emailStyles.textContent = `
+        #emailFormContainer {
+            transition: all 0.3s ease;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            padding: 0 1rem;
+            margin: 1rem 0;
+        }
+        #emailFormContainer:not(.hidden) {
+            max-height: 1000px;
+            opacity: 1;
+            padding: 1rem;
+            margin: 1rem 0;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            background-color: #f9fafb;
+        }
+        .spinner {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #emailForm .error {
+            color: #e53e3e;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        #emailForm input[type="text"],
+        #emailForm textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            margin-bottom: 1rem;
+        }
+        #emailForm button[type="submit"] {
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        #emailForm button[type="submit"]:hover {
+            background-color: #2563eb;
+        }
+        #emailForm button[type="button"] {
+            padding: 0.5rem 1.5rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .spinner {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(emailStyles);
+    </script>
+</body>
+</html>
